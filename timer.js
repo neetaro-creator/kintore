@@ -47,6 +47,8 @@ const PRESS_MS = 1500; // 長押しで終了するまでの時間
 const ALARM_EVERY = 1400, ALARM_MAX = 3 * 60 * 1000; // 終了音は、閉じるまでくり返す（最長3分）
 
 function startTimer(sec) {
+  // 音の種類を「ほかの音と混ぜる」にする。ミュージックを流したまま使えるように（iOS 16.4 以降。無ければ何もしない）
+  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (_) {}
   try {
     T.ctx = T.ctx || new (window.AudioContext || window.webkitAudioContext)();
     if (T.ctx.state === 'suspended') T.ctx.resume();
@@ -144,6 +146,11 @@ function closeTimer() {
   document.body.style.overflow = '';
   try { localStorage.removeItem('timerEnd'); } catch (_) {}
   try { if (T.wl) { T.wl.release(); T.wl = null; } } catch (_) {}
+  suspendAudio();
+}
+// 鳴らさない間は音の出口を休ませる（開いたままだと、アプリに戻ったときにミュージックが止まる）
+function suspendAudio() {
+  try { if (T.ctx && T.ctx.state === 'running') T.ctx.suspend().catch(() => {}); } catch (_) {}
 }
 (function bindTimer() {
   const t = $('#timer');
@@ -170,6 +177,7 @@ function closeTimer() {
   t.addEventListener('pointerdown', down);
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => t.addEventListener(ev, up));
   document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { suspendAudio(); return; }
     if (document.visibilityState === 'visible' && !t.hidden) { tick(); if (!T.raf) T.raf = requestAnimationFrame(frame); getWakeLock(); }
   });
 })();
