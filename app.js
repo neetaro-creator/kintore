@@ -1,7 +1,7 @@
 'use strict';
 /* 画面と操作。ロジックは logic.js（純関数）、保存は db.js、人体図は figure.js、並べ替えは drag.js、タイマーは timer.js。 */
 
-const BUILD = 'p2-1201-a'; // 更新のたびに上げる。sw.js の CACHE と同じ値にする（テストで照合）
+const BUILD = 'p2-1201-b'; // 更新のたびに上げる。sw.js の CACHE と同じ値にする（テストで照合）
 const L = Logic;
 const MUSCLES = L.MUSCLES;
 const CATS = L.CATS;
@@ -409,11 +409,11 @@ function viewSettings() {
     <div class="card">
       <h2>メモ</h2>
       <div class="note">・推定1RMはO'Connor式（重量 × (1 + 0.025 × 回数)）です。他アプリ（Epley系など）と数値が違う場合があります。<br>
-      ・タイマー画面の誤操作を防ぐには、iPhoneのガイドアクセス（設定→アクセシビリティ）を使ってください。ホームバー付近のスワイプは、ウェブ側では止められません。</div>
+      ・ポケットでの誤操作を防ぐには、iPhoneのガイドアクセス（設定→アクセシビリティ）を使ってください。ホームバー付近のスワイプは、ウェブ側では止められません。</div>
     </div>
     <div class="card">
       <h2>動作確認</h2>
-      <button class="btn block" data-act="timer10">タイマー画面を試す（10秒）</button>
+      <button class="btn block" data-act="timer10">タイマーを試す（10秒）</button>
     </div>
     <div class="foot-hint">版 ${BUILD}${prot}${S.updated ? ' ・ 新しい版があります（開き直すと反映）' : ''}</div>`;
 }

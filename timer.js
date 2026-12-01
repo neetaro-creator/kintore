@@ -41,10 +41,9 @@ function wheelTo(v, smooth) {
 }
 
 /* ========== タイマー ========== */
-const T = { end: 0, total: 0, iv: 0, done: false, wl: null, press: 0, pressAt: 0, raf: 0, ctx: null, alarm: 0, alarmEnd: 0, tap: false };
-const RING_LEN = 2 * Math.PI * 130, PRESS_LEN = 2 * Math.PI * 112;
-const PRESS_MS = 1500; // 長押しで終了するまでの時間
-const ALARM_EVERY = 1400, ALARM_MAX = 3 * 60 * 1000; // 終了音は、閉じるまでくり返す（最長3分）
+// 下タブの上に帯で出す。カウント中もほかの画面を見て操作できる（v1.10。全画面と長押し終了はやめた）
+const T = { end: 0, total: 0, iv: 0, done: false, wl: null, raf: 0, ctx: null, alarm: 0, alarmEnd: 0 };
+const ALARM_EVERY = 1400, ALARM_MAX = 3 * 60 * 1000; // 終了音は、止めるまでくり返す（最長3分）
 
 function startTimer(sec) {
   // 音の種類を「ほかの音と混ぜる」にする。ミュージックを流したまま使えるように（iOS 16.4 以降。無ければ何もしない）
@@ -59,53 +58,36 @@ function startTimer(sec) {
   openTimer();
 }
 function openTimer() {
-  T.done = false; T.tap = false;
+  T.done = false;
   stopAlarm();
   const t = $('#timer');
   t.hidden = false; t.classList.remove('done');
-  resetPress();
-  document.body.style.overflow = 'hidden';
-  $('#ring-fg').style.strokeDasharray = RING_LEN;
-  $('#timer-hint').textContent = '長押しで終了';
+  $('#timer-hint').textContent = 'インターバル';
   tick();
   clearInterval(T.iv);
   T.iv = setInterval(tick, 200);
   if (!T.raf) T.raf = requestAnimationFrame(frame);
   getWakeLock();
 }
-// 2つの輪を、毎フレーム、実際の時刻から描く。長押しの輪が一周した時点で閉じる（輪の進みと終了がずれない）
+// 進み具合の帯を、毎フレーム、実際の時刻から描く（数字と帯がずれない）
 function frame() {
   T.raf = 0;
-  if ($('#timer').hidden) return;
-  const now = Date.now(), left = Math.max(0, T.end - now);
-  $('#ring-fg').style.strokeDashoffset = left > 0 ? RING_LEN * (1 - left / T.total) : 0;
-  if (T.pressAt) {
-    const p = Math.min(1, (now - T.pressAt) / PRESS_MS);
-    $('#ring-press').style.strokeDashoffset = PRESS_LEN * (1 - p);
-    if (p >= 1) { closeTimer(); return; }
-  }
+  if ($('#timer').hidden || T.done) return;
+  drawFill(Math.max(0, T.end - Date.now()));
   T.raf = requestAnimationFrame(frame);
 }
-// 長押しの表示を最初の状態に戻す
-function resetPress() {
-  const pr = $('#ring-press');
-  clearTimeout(T.press);
-  T.pressAt = 0;
-  $('#timer').classList.remove('pressing');
-  pr.style.transition = 'none';
-  pr.style.strokeDasharray = PRESS_LEN;
-  pr.style.strokeDashoffset = PRESS_LEN;
+function drawFill(left) {
+  $('#timer-fill').style.width = left > 0 ? `${(1 - left / T.total) * 100}%` : '';
 }
 function tick() {
   const left = Math.max(0, T.end - Date.now());
   const s = Math.ceil(left / 1000);
   $('#timer-num').textContent = `${Math.floor(s / 60)}:${pad(s % 60)}`;
-  // 残りが減るにつれて輪が短くなる。終了後は、終了の色で一周させたままにする
-  $('#ring-fg').style.strokeDashoffset = left > 0 ? RING_LEN * (1 - left / T.total) : 0;
+  drawFill(left);
   if (left <= 0 && !T.done) {
     T.done = true;
     $('#timer').classList.add('done');
-    $('#timer-hint').textContent = 'タップで閉じる';
+    $('#timer-hint').textContent = 'タップで止める';
     startAlarm();
   }
 }
@@ -141,9 +123,10 @@ function closeTimer() {
   clearInterval(T.iv);
   cancelAnimationFrame(T.raf); T.raf = 0;
   stopAlarm();
-  resetPress();
-  $('#timer').hidden = true;
-  document.body.style.overflow = '';
+  T.done = false;
+  const t = $('#timer');
+  t.hidden = true; t.classList.remove('done');
+  $('#timer-fill').style.width = '';
   try { localStorage.removeItem('timerEnd'); } catch (_) {}
   try { if (T.wl) { T.wl.release(); T.wl = null; } } catch (_) {}
   suspendAudio();
@@ -154,30 +137,11 @@ function suspendAudio() {
 }
 (function bindTimer() {
   const t = $('#timer');
-  const stop = e => { e.preventDefault(); };
-  ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'click', 'wheel'].forEach(ev =>
-    t.addEventListener(ev, stop, { passive: false }));
-  t.addEventListener('touchstart', stop, { passive: false });
-  // カウント中は約1.5秒の長押しで終了（ポケットでの誤操作を防ぐ）。終了後はタップで閉じる
-  const down = e => {
-    e.preventDefault();
-    if (T.done) { T.tap = true; return; }
-    resetPress();
-    T.pressAt = Date.now();
-    t.classList.add('pressing');
-    if (!T.raf) T.raf = requestAnimationFrame(frame);
-    T.press = setTimeout(closeTimer, PRESS_MS + 400); // 描画が止まっていても必ず閉じる
-  };
-  const up = e => {
-    const pressing = !!T.pressAt;
-    resetPress();
-    if (T.done && T.tap && !pressing && e.type === 'pointerup') closeTimer();
-    T.tap = false;
-  };
-  t.addEventListener('pointerdown', down);
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => t.addEventListener(ev, up));
+  // 「止める」はいつでも止める。鳴っている間は、帯のどこをタップしても止める
+  $('#timer-stop').addEventListener('click', e => { e.stopPropagation(); closeTimer(); });
+  t.addEventListener('click', () => { if (T.done) closeTimer(); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { suspendAudio(); return; }
-    if (document.visibilityState === 'visible' && !t.hidden) { tick(); if (!T.raf) T.raf = requestAnimationFrame(frame); getWakeLock(); }
+    if (document.visibilityState === 'visible' && !t.hidden) { tick(); if (!T.raf && !T.done) T.raf = requestAnimationFrame(frame); getWakeLock(); }
   });
 })();

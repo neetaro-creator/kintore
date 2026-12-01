@@ -297,24 +297,22 @@ details.memo p { margin: 4px 0 0; font-size: 14px; background: var(--card2); bor
 .result { text-align: center; padding: 14px 0 4px; }
 .pick { display: flex; width: 100%; text-align: left; min-height: 52px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); font-weight: 600; }
 
-/* タイマー（全画面） */
+/* タイマー（下タブの上の帯。カウント中もほかの画面を操作できる。v1.10） */
 #timer {
-  position: fixed; inset: 0; z-index: 100; background: #000; color: #fff;
-  display: flex; align-items: center; justify-content: center;
-  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  position: relative; flex: none; height: 56px; overflow: hidden;
+  display: flex; align-items: center; gap: 10px; padding: 0 8px 0 16px;
+  background: #000; color: #fff; border-top: 1px solid var(--line);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 #timer[hidden] { display: none; }
-#timer svg { position: absolute; width: min(86vw, 80vh); height: min(86vw, 80vh); transform: rotate(-90deg); }
-#timer circle { fill: none; stroke-linecap: round; }
-.ring-bg { stroke: #1d1d20; stroke-width: 14; }
-.ring-fg { stroke: var(--ring); stroke-width: 14; }
-.ring-press { stroke: #fff; stroke-width: 3; opacity: .0; }
-#timer.pressing .ring-press { opacity: .55; }
-#timer.done .ring-fg { stroke: var(--ring-done); }
-#timer-num {
-  position: relative; font-size: min(22vw, 14vh); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em;
-}
+#timer-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--ring); opacity: .38; pointer-events: none; }
+#timer-num { position: relative; font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+#timer-hint { position: relative; flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: #9a9aa2; }
+#timer-stop { position: relative; min-width: 72px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: rgba(255,255,255,.14); color: #fff; font-size: 15px; font-weight: 700; }
+#timer.done { cursor: pointer; }
+#timer.done #timer-fill { width: 100%; background: var(--ring-done); opacity: 0; animation: alarmflash 1s ease-in-out infinite; }
 #timer.done #timer-num { color: var(--ring-done); animation: pulse 1.2s ease-in-out infinite; }
+#timer.done #timer-hint { color: #fff; font-size: 15px; }
 @keyframes pulse { 50% { opacity: .55; } }
 
 .empty { text-align: center; color: var(--sub); padding: 24px 0; }
@@ -552,10 +550,7 @@ html, body { height: 100%; overflow: hidden; }
 .altrow .altname { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font-weight: 600; font-size: 15px; color: var(--text); }
 .altrow .altname .sub { white-space: nowrap; font-weight: 500; }
 button.pgh { width: 100%; text-align: left; }
-#timer-hint { position: absolute; left: 0; right: 0; bottom: 11%; text-align: center; font-size: 15px; font-weight: 600; color: #77777f; }
-#timer.done #timer-hint { color: #fff; font-size: 19px; }
-#timer.done::before { content: ''; position: absolute; inset: 0; background: var(--ring-done); opacity: 0; animation: alarmflash 1s ease-in-out infinite; }
-@keyframes alarmflash { 50% { opacity: .3; } }
+@keyframes alarmflash { 50% { opacity: .45; } }
 
 /* フェーズ2: 人体図（前面と背面を横並び） */
 .figure { padding: 2px 0 6px; }

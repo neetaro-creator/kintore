@@ -38,6 +38,12 @@
 <body>
 <div id="app">
   <main id="view"></main>
+  <div id="timer" hidden>
+    <div id="timer-fill"></div>
+    <div id="timer-num">0:00</div>
+    <div id="timer-hint"></div>
+    <button id="timer-stop" aria-label="タイマーを止める">止める</button>
+  </div>
   <nav id="tabs">
     <button data-act="tab" data-t="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>ホーム</span></button>
     <button data-act="tab" data-t="body"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10"/></svg><span>部位</span></button>
@@ -46,15 +52,6 @@
   </nav>
 </div>
 <div id="sheet-root"></div>
-<div id="timer" hidden>
-  <svg viewBox="0 0 300 300" aria-hidden="true">
-    <circle class="ring-bg" cx="150" cy="150" r="130"/>
-    <circle class="ring-fg" id="ring-fg" cx="150" cy="150" r="130"/>
-    <circle class="ring-press" id="ring-press" cx="150" cy="150" r="112"/>
-  </svg>
-  <div id="timer-num">0:00</div>
-  <div id="timer-hint"></div>
-</div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <script src="logic.js"></script>
 <script src="db.js"></script>
